@@ -12,6 +12,7 @@
 #include "luasrclib.h"
 #include "lbaseentity_shared.h"
 #include "mathlib/lvector.h"
+#include "mathlib/lvmatrix.h"	// HL2SB: lua_tovmatrix (aligned VMatrix userdata)
 #include "model_types.h"	// HL2SB: STUDIO_RENDER, the default of Entity:DrawModel()
 #include "c_baseanimating.h"
 #include "clientleafsystem.h"
@@ -203,7 +204,8 @@ static int CBaseEntity_EnableMatrix (lua_State *L) {
   if (Q_strcmp(pszType, "RenderMultiply") != 0)
     return 0;
   extern void HL2SB_RenderMatrix_Set( C_BaseEntity *pEntity, const VMatrix *pMatrix );
-  HL2SB_RenderMatrix_Set( pEntity, (const VMatrix *)luaL_testudata(L, 3, "VMatrix") );
+  const VMatrix *pMatrix = luaL_testudata(L, 3, "VMatrix") ? &lua_tovmatrix(L, 3) : NULL;
+  HL2SB_RenderMatrix_Set( pEntity, pMatrix );
   return 0;
 }
 

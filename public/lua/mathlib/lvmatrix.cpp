@@ -45,9 +45,19 @@
 ** access functions (stack -> C)
 */
 
+// HL2SB: VMatrix is declared alignas(16) in mathlib/vmatrix.h, and its inline
+// SSE code (VMatrix::MatrixMul, etc.) uses aligned 16-byte loads (movaps).
+// LuaJIT's userdata allocator only guarantees 8-byte alignment, so storing a
+// VMatrix directly in lua_newuserdata() yields a misaligned object roughly
+// half the time and crashes with SIGSEGV (SI_KERNEL) on the first movaps.
+// Allocate a padded userdata and align the payload to 16 bytes ourselves.
+static inline lua_VMatrix *lua_align_vmatrix( void *p ) {
+  return (lua_VMatrix *)(((uintptr_t)p + 15u) & ~(uintptr_t)15u);
+}
+
 
 LUA_API lua_VMatrix &lua_tovmatrix (lua_State *L, int idx) {
-  lua_VMatrix *matrix = (lua_VMatrix *)luaL_checkudata(L, idx, "VMatrix");
+  lua_VMatrix *matrix = lua_align_vmatrix(luaL_checkudata(L, idx, "VMatrix"));
   return *matrix;
 }
 
@@ -59,7 +69,7 @@ LUA_API lua_VMatrix &lua_tovmatrix (lua_State *L, int idx) {
 
 
 LUA_API void lua_pushvmatrix (lua_State *L, const lua_VMatrix &matrix) {
-  lua_VMatrix *pMat = (lua_VMatrix *)lua_newuserdata(L, sizeof(lua_VMatrix));
+  lua_VMatrix *pMat = lua_align_vmatrix(lua_newuserdata(L, sizeof(lua_VMatrix) + 15));
   *pMat = matrix;
   luaL_getmetatable(L, "VMatrix");
   lua_setmetatable(L, -2);
@@ -67,7 +77,7 @@ LUA_API void lua_pushvmatrix (lua_State *L, const lua_VMatrix &matrix) {
 
 
 LUALIB_API lua_VMatrix &luaL_checkvmatrix (lua_State *L, int narg) {
-  lua_VMatrix *d = (lua_VMatrix *)luaL_checkudata(L, narg, "VMatrix");
+  lua_VMatrix *d = lua_align_vmatrix(luaL_checkudata(L, narg, "VMatrix"));
   return *d;
 }
 
@@ -458,7 +468,8 @@ static int luasrc_VMatrix (lua_State *L) {
     matrix.Identity();
     lua_pushvmatrix(L, matrix);
   } else if (lua_gettop(L) < 3) {
-    const VMatrix *source = static_cast<const VMatrix *>(luaL_testudata(L, 1, "VMatrix"));
+    void *pSource = luaL_testudata(L, 1, "VMatrix");
+    const VMatrix *source = pSource ? lua_align_vmatrix(pSource) : NULL;
     const VMatrix matrix = source ? *source : VMatrix(luaL_checkmatrix(L, 1));
     lua_pushvmatrix(L, matrix);
   } else if (lua_gettop(L) < 16) {
