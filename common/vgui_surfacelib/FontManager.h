@@ -40,6 +40,8 @@ public:
 	~CFontManager();
 
 	void SetLanguage(const char *language);
+	const char *GetLanguage() const { return m_szLanguage; }
+	const char *GetForeignFallbackFontName();
 
 	// clears the current font list, frees any resources
 	void ClearAllFonts();
@@ -92,7 +94,6 @@ private:
 	font_t *CreateOrFindWin32Font(const char *windowsFontName, int tall, int weight, int blur, int scanlines, int flags);
 	CBitmapFont *CreateOrFindBitmapFont(const char *windowsFontName, float scalex, float scaley, int flags);
 	const char *GetFallbackFontName(const char *windowsFontName);
-	const char *GetForeignFallbackFontName();
 
 	CUtlVector<CFontAmalgam> m_FontAmalgams;
 	CUtlVector<font_t *> m_Win32Fonts;
