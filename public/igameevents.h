@@ -16,6 +16,14 @@
 #pragma once
 #endif
 
+#if defined( _WIN32 ) && !defined( _X360 )
+// windows.h maps CreateEvent to CreateEventA/CreateEventW. If it was pulled in
+// before this header (SDL does so on the ToGL path) the IGameEventManager2
+// member below would be renamed and stop matching the engine's definition and
+// call sites. Clear the macro so the interface always uses the plain name.
+#undef CreateEvent
+#endif
+
 #include "tier1/interface.h"
 
 #define INTERFACEVERSION_GAMEEVENTSMANAGER	"GAMEEVENTSMANAGER001"	// old game event manager, don't use it!

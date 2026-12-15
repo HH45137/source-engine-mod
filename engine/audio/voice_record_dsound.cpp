@@ -244,7 +244,7 @@ bool VoiceRecord_DSound::Init(int sampleRate)
 
 
 	// Set it up so we get notification when the buffer wraps.
-	m_hWrapEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+	m_hWrapEvent = ::CreateEventA(NULL, FALSE, FALSE, NULL);
 	if(!m_hWrapEvent)
 		goto HandleError;
 

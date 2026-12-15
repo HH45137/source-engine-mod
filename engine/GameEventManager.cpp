@@ -18,6 +18,12 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+#if defined( _WIN32 ) && !defined( _X360 )
+// Keep the definitions below named CreateEvent even if a later header pulled in
+// windows.h (which maps CreateEvent to CreateEventA).
+#undef CreateEvent
+#endif
+
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////

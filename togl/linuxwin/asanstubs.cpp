@@ -12,6 +12,6 @@ int	 GLMDisplayDB::GetRendererCount( void ) { return 1; }
 bool  GLMDisplayDB::GetRendererInfo( int rendererIndex, GLMRendererInfoFields *infoOut ) { return true; }
 int	 GLMDisplayDB::GetDisplayCount( int rendererIndex ) { return 1; }
 bool  GLMDisplayDB::GetDisplayInfo( int rendererIndex, int displayIndex, GLMDisplayInfoFields *infoOut ) { return true; }
-int	 GLMDisplayDB::GetModeCount( int rendererIndex, int displayIndex ) { } 
+int	 GLMDisplayDB::GetModeCount( int rendererIndex, int displayIndex ) { return 0; } 
 bool  GLMDisplayDB::GetModeInfo( int rendererIndex, int displayIndex, int modeIndex, GLMDisplayModeInfoFields *infoOut ) { return false; }
 void  GLMDisplayDB::Dump( void ) { }

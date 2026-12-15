@@ -242,7 +242,10 @@ void CAudioDeviceSDLAudio::OpenWaveOut( void )
 	desired.samples = 2048;
 	desired.callback = &CAudioDeviceSDLAudio::AudioCallbackEntry;
 	desired.userdata = this;
-	m_devId = SDL_OpenAudioDevice(NULL, 0, &desired, &obtained, SDL_AUDIO_ALLOW_ANY_CHANGE);
+	// Disallow SDL from changing the spec: this device always outputs S16 stereo
+	// at SOUND_DMA_SPEED and ignores "obtained". WASAPI otherwise picks float32
+	// and the S16 samples end up interpreted as floats (silence/garbage).
+	m_devId = SDL_OpenAudioDevice(NULL, 0, &desired, &obtained, 0);
 
 	if (!m_devId)
 		SDLAUDIO_FAIL("SDL_OpenAudioDevice()");

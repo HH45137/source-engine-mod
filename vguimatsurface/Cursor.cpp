@@ -478,7 +478,7 @@ bool IsCursorLocked()
 //-----------------------------------------------------------------------------
 void CursorSetPos( void *hwnd, int x, int y )
 {
-#if defined( USE_SDL )
+#if defined( USE_SDL ) && !defined( PLATFORM_WINDOWS )
 	if ( s_bCursorVisible )
 #endif
 		g_pInputSystem->SetCursorPosition( x, y );

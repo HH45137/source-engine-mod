@@ -39,9 +39,11 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#ifdef POSIX
+// The MSVC CRT's strcat_s fast-fails the process when the destination buffer is
+// too small. The GLSL translator deliberately overflows its fixed-size register
+// buffers on complex shaders and has always relied on V_strcat's bounded
+// truncation (as it does on POSIX).
 #define strcat_s( a, b, c) V_strcat( a, c, b )
-#endif
 
 #define DST_REGISTER		0
 #define SRC_REGISTER		1

@@ -65,7 +65,7 @@ DEFINE_ENUM_BITWISE_OPERATORS( EPlatform_t );
 #endif
 
 
-#if defined( OSX ) || defined( LINUX ) || defined(PLATFORM_BSD)
+#if defined( OSX ) || defined( LINUX ) || defined(PLATFORM_BSD) || defined( USE_SDL )
 ILauncherMgr *g_pLauncherMgr = NULL;
 #endif
 

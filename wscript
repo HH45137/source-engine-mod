@@ -197,6 +197,12 @@ def define_platform(conf):
 	conf.env.GL = conf.options.GL and not conf.env.DXVK_NATIVE and not conf.options.TESTS and not conf.options.DEDICATED
 	conf.env.OPUS = bool(conf.options.OPUS)
 
+	if conf.env.GL and conf.env.DEST_OS == 'win32' and not conf.options.SDL:
+		# ToGL on Windows relies on the SDL launcher manager for window and GL
+		# context handling, so --use-sdl is mandatory there.
+		Logs.info('ToGL on Windows requires SDL; enabling --use-sdl')
+		conf.options.SDL = True
+
 	arch32 = conf.run_test(CPP_32BIT_CHECK, 'Testing 32bit support')
 	arch64 = conf.run_test(CPP_64BIT_CHECK, 'Testing 64bit support')
 
