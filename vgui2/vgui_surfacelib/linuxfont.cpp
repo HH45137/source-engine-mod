@@ -27,6 +27,7 @@
 #include "materialsystem/imaterialsystem.h"
 
 #include "vgui_surfacelib/FontManager.h"
+#include "tier1/convar.h"
 #include "FontEffects.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -172,6 +173,18 @@ void CLinuxFont::CreateFontList()
 }
 
 #if HAVE_FC
+static FcPattern* FinishFontMatch( FcPattern* pattern )
+{
+    FcConfigSubstitute(NULL, pattern, FcMatchPattern);
+    FcDefaultSubstitute(pattern);
+
+    FcResult result;
+    FcPattern* match = FcFontMatch(NULL, pattern, &result);
+    FcPatternDestroy(pattern);
+
+    return match;
+}
+
 static FcPattern* FontMatch(const char* type, ...)
 {
     FcValue fcvalue;
@@ -201,14 +214,53 @@ static FcPattern* FontMatch(const char* type, ...)
     };
     va_end(ap);
 
-    FcConfigSubstitute(NULL, pattern, FcMatchPattern);
-    FcDefaultSubstitute(pattern);
+    return FinishFontMatch(pattern);
+}
 
-    FcResult result;
-    FcPattern* match = FcFontMatch(NULL, pattern, &result);
-    FcPatternDestroy(pattern);
+// Return a fontconfig language tag for the current game language.
+static const char* GetFontConfigLanguage()
+{
+    static ConVarRef cl_languageRef( "cl_language" );
+    const char *cvLang = cl_languageRef.IsValid() ? cl_languageRef.GetString() : NULL;
+    const char *language = ( cvLang && cvLang[0] ) ? cvLang : FontManager().GetLanguage();
+    if ( !language || !language[0] )
+        return NULL;
 
-    return match;
+    if ( !Q_stricmp( language, "schinese" ) )
+        return "zh-cn";
+    if ( !Q_stricmp( language, "tchinese" ) )
+        return "zh-tw";
+    if ( !Q_stricmp( language, "japanese" ) )
+        return "ja";
+    if ( !Q_stricmp( language, "koreana" ) || !Q_stricmp( language, "korean" ) )
+        return "ko";
+    if ( !Q_stricmp( language, "thai" ) )
+        return "th";
+    if ( !Q_stricmp( language, "russian" ) )
+        return "ru";
+    if ( !Q_stricmp( language, "bulgarian" ) )
+        return "bg";
+    if ( !Q_stricmp( language, "greek" ) )
+        return "el";
+
+    return NULL;
+}
+
+static FcPattern* FontMatchForLanguage( const char* family, int weight, int slant, const char* fcLang )
+{
+    FcPattern* pattern = FcPatternCreate();
+    FcPatternAddString(pattern, FC_FAMILY, (const FcChar8 *)family);
+    FcPatternAddInteger(pattern, FC_WEIGHT, weight);
+    FcPatternAddInteger(pattern, FC_SLANT, slant);
+
+    FcLangSet* langSet = FcLangSetCreate();
+    if (langSet) {
+        FcLangSetAdd(langSet, (const FcChar8 *)fcLang);
+        FcPatternAddLangSet(pattern, FC_LANG, langSet);
+        FcLangSetDestroy(langSet);
+    }
+
+    return FinishFontMatch(pattern);
 }
 #endif
 
@@ -517,10 +569,28 @@ char *CLinuxFont::GetFontFileName( const char *windowsFontName, int flags )
 	const int italic = ( flags & vgui::ISurface::FONTFLAG_ITALIC ) ? FC_SLANT_ITALIC : FC_SLANT_ROMAN;
 
 	const int nFcWeight = bBold ? FC_WEIGHT_BOLD : FC_WEIGHT_NORMAL;
-	FcPattern *match = FontMatch( FC_FAMILY, FcTypeString, pchFontName,
-								  FC_WEIGHT, FcTypeInteger, nFcWeight,
-								  FC_SLANT, FcTypeInteger, italic,
-								  NULL);
+	// The launcher forces LC_ALL=en_US.UTF-8 (to keep printf/sscanf using '.' as the
+	// decimal separator), so fontconfig's default language is English.  The foreign
+	// fallback name ("WenQuanYi Zen Hei") is usually not installed, and without a
+	// language hint FontMatch resolves it to a Latin-only font such as Noto Sans.
+	// Pass the game language for the fallback font so CJK/other scripts get a font
+	// that actually contains their glyphs.
+	const char *fcLang = NULL;
+	if ( !Q_stricmp( windowsFontName, FontManager().GetForeignFallbackFontName() ) )
+		fcLang = GetFontConfigLanguage();
+
+	FcPattern *match = NULL;
+	if ( fcLang )
+	{
+		match = FontMatchForLanguage( pchFontName, nFcWeight, italic, fcLang );
+	}
+	else
+	{
+		match = FontMatch( FC_FAMILY, FcTypeString, pchFontName,
+						   FC_WEIGHT, FcTypeInteger, nFcWeight,
+						   FC_SLANT, FcTypeInteger, italic,
+						   NULL);
+	}
  	if ( !match )
 	{
 		AssertMsg1( false, "Unable to find font named %s\n", windowsFontName );

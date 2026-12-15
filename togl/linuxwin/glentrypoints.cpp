@@ -297,6 +297,11 @@ static bool CheckOpenGLExtension_internal(const char *ext, const int coremajor, 
 			}
 		}
 #elif !defined ( OSX ) && !defined( __ANDROID__ )
+		// Don't use the GLX fallback here. Under Wayland SDL creates an EGL
+		// context, so glXGetCurrentDisplay/glXQueryExtensionsString are either
+		// unavailable or return invalid values; passing that to strstr crashes.
+		// glGetString(GL_EXTENSIONS) is authoritative for GL extensions anyway.
+		/*
 		if (!ptr)
 		{
 			static CDynamicFunctionOpenGL< true, Display *( APIENTRY *)( ), Display* > glXGetCurrentDisplay("glXGetCurrentDisplay");
@@ -304,9 +309,11 @@ static bool CheckOpenGLExtension_internal(const char *ext, const int coremajor, 
 			if (glXQueryExtensionsString && glXGetCurrentDisplay) 
 			{
 				extensions = glXQueryExtensionsString(glXGetCurrentDisplay(), 0);
-				ptr = strstr(extensions, ext);
+				if (extensions)
+					ptr = strstr(extensions, ext);
 			}
 		}
+		*/
 #endif
 
 		if (!ptr)

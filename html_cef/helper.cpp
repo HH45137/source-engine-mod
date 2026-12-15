@@ -176,6 +176,15 @@ class RendererApp final : public CefApp, public CefRenderProcessHandler, public 
 int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
   CefMainArgs args(instance);
 #else
+// Chromium's --change-stack-guard-on-fork=enable re-randomizes the thread's
+// stack canary inside CefExecuteProcess.  main() saves the old canary in its
+// prologue (before the call) and compares it again on return, so with
+// stack-protector enabled the epilogue spuriously aborts in __stack_chk_fail.
+// Keep main() free of stack-protector instrumentation (CefExecuteProcess is
+// already marked NO_STACK_PROTECTOR for the same reason).
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((no_stack_protector))
+#endif
 int main(int argc, char *argv[]) {
 #if defined(__APPLE__)
   CefScopedLibraryLoader loader;
